@@ -103,33 +103,23 @@ def zenrows_fetch(url):
     hit = _PAGE_CACHE.get(url)
     if hit and now - hit[0] < 600:
         return hit[1], hit[2], None
-    base = {"apikey": ZENROWS_API_KEY, "url": url, "proxy_country": "in"}
-    attempts = [
-        ({**base, "premium_proxy": "true"}, 15),
-        ({**base, "js_render": "true", "premium_proxy": "true"}, 40),
-    ]
-    last_err = "ZenRows failed"
-    for params, tmo in attempts:
-        try:
-            r = requests.get(ZENROWS_API, params=params, timeout=tmo)
-        except Exception as e:
-            last_err = f"ZenRows request error: {e}"
-            continue
-        info = {"cost": r.headers.get("X-Request-Cost"),
-                "req_id": r.headers.get("X-Request-Id"),
-                "status": r.status_code}
-        if r.status_code != 200:
-            last_err = f"ZenRows HTTP {r.status_code}: {r.text[:180]}"
-            continue
-        if is_challenge(r.text):
-            last_err = "ZenRows ne challenge page return kiya"
-            continue
-        if "hubcloud" not in r.text.lower():
-            last_err = "ZenRows page me download links nahi (stripped variant)"
-            continue
-        _PAGE_CACHE[url] = (now, r.text, info)
-        return r.text, info, None
-    return None, {}, last_err
+    params = {"apikey": ZENROWS_API_KEY, "url": url, "proxy_country": "in",
+              "js_render": "true", "premium_proxy": "true"}
+    try:
+        r = requests.get(ZENROWS_API, params=params, timeout=52)
+    except Exception as e:
+        return None, {}, f"ZenRows request error: {e}"
+    info = {"cost": r.headers.get("X-Request-Cost"),
+            "req_id": r.headers.get("X-Request-Id"),
+            "status": r.status_code}
+    if r.status_code != 200:
+        return None, {}, f"ZenRows HTTP {r.status_code}: {r.text[:180]}"
+    if is_challenge(r.text):
+        return None, {}, "ZenRows ne challenge page return kiya"
+    if "hubcloud" not in r.text.lower():
+        return None, {}, "ZenRows page me download links nahi (stripped variant)"
+    _PAGE_CACHE[url] = (now, r.text, info)
+    return r.text, info, None
 # ================= SEARCH (Vercel se direct, free) =================
 def get_home_movies():
     try:
