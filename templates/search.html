@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Search: {{ query }} — CineVood{% endblock %}
+
+{% block content %}
+    <a href="/" class="back-link">⬅ Back</a>
+
+    <form action="/search" method="get" class="search-form" style="justify-content:flex-start; margin-top:4px;">
+        <input type="text" name="q" value="{{ query }}" placeholder="Search movie..." required>
+        <select name="mode">
+            <option value="auto" {% if mode == 'auto' %}selected{% endif %}>Auto (Best 1080p)</option>
+            <option value="manual" {% if mode == 'manual' %}selected{% endif %}>Manual (All Links)</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+
+    <h3>Results for: "{{ query }}"</h3>
+    {% if results %}
+        {% for movie in results %}
+        <div class="card">
+            <span class="card-title">{{ movie.title }}</span>
+            <div class="actions">
+                {% if mode == 'auto' %}
+                <a href="/play?url={{ movie.enc_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-play">Download</a>
+                <a href="/manual?url={{ movie.enc_url }}&title={{ movie.title_q }}" class="btn btn-secondary">Links</a>
+                {% else %}
+                <a href="/manual?url={{ movie.enc_url }}&title={{ movie.title_q }}" class="btn btn-play">Get Links</a>
+                {% endif %}
+                <form action="/save" method="post" style="margin:0;">
+                    <input type="hidden" name="title" value="{{ movie.title }}">
+                    <input type="hidden" name="url" value="{{ movie.enc_url }}">
+                    <button type="submit" class="btn btn-save">Save</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p class="muted">No movies found.</p>
+    {% endif %}
+{% endblock %}
