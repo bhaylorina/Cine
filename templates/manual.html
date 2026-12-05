@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} — CineVood Manual Links{% endblock %}
+
+{% block content %}
+    <a href="/" class="back-link" onclick="if (history.length > 1) { history.back(); return false; }">⬅ Back</a>
+    <h3>Links for: {{ title }}</h3>
+    {% if links %}
+        {% for link in links %}
+        <div class="card card-accent">
+            <span class="card-title">{{ link.text }}</span>
+            <div class="actions">
+                <a href="/play_direct?url={{ link.enc_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Download</a>
+                <form action="/save" method="post" style="margin:0;">
+                    <input type="hidden" name="title" value="{{ link.title_q }}">
+                    <input type="hidden" name="url" value="{{ link.enc_url }}">
+                    <button type="submit" class="btn btn-save">Save</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p class="muted">No specific download links found.</p>
+    {% endif %}
+{% endblock %}
