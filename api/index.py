@@ -572,7 +572,22 @@ def test():
             "a{color:#6cb2ff}</style></head><body><h2>Pipeline Test</h2>"
             "<table><tr><th>Step</th><th>Result</th><th>Detail</th></tr>" + body + "</table>"
             "<p><a href='/'>&#11013; Home</a></p></body></html>")
+# ---- Vercel path fix: naya Flask runtime /api/index path bhejta hai ----
+class _OriginalPath:
+    def __init__(self, wsgi): self.wsgi = wsgi
+    def __call__(self, environ, start_response):
+        orig = environ.get("HTTP_X_VERCEL_ORIGINAL_PATH", "")
+        if orig.startswith("/"):
+            environ["PATH_INFO"] = orig
+        return self.wsgi(environ, start_response)
 
+app.wsgi_app = _OriginalPath(app.wsgi_app)
+
+app.add_url_rule("/api/index", "home", home)
+app.add_url_rule("/api/index/", "home", home)
+app.add_url_rule("/api/index/search", "search", search)
+app.add_url_rule("/api/index/play", "play", play)
+app.add_url_rule("/api/index/test", "test", test)
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
