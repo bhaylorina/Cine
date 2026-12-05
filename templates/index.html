@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}CineVood — Movie Scraper{% endblock %}
+{% block container_class %}center{% endblock %}
+
+{% block content %}
+    <h1>🎬 CINEVOOD MOVIE SCRAPER</h1>
+
+    <form action="/search" method="get" class="search-form">
+        <input type="text" name="q" placeholder="Search movie..." required>
+        <select name="mode">
+            <option value="auto">Auto (Best 1080p)</option>
+            <option value="manual">Manual (All Links)</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+
+    <h3 style="margin-top:36px;">⭐ Saved Movies</h3>
+    {% if saved_movies %}
+        {% for movie in saved_movies %}
+        <div class="card">
+            <span class="card-title">{{ movie.title }}</span>
+            <div class="actions">
+                <a href="/play?url={{ movie.enc_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-play">Play</a>
+                {% if not movie.is_direct %}
+                <a href="/manual?url={{ movie.enc_url }}&title={{ movie.title_q }}" class="btn btn-secondary">Links</a>
+                {% endif %}
+                <form action="/remove" method="post" style="margin:0;">
+                    <input type="hidden" name="title" value="{{ movie.title }}">
+                    <button type="submit" class="btn btn-remove">Remove</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p class="muted">No saved movies yet.</p>
+    {% endif %}
+
+    <div class="playlist-bar">
+        <a href="/playlist.m3u" class="btn btn-save">📥 Download M3U Playlist</a>
+        <button type="button" id="copy-m3u-btn" class="btn btn-secondary" onclick="copyPlaylistUrl()">📋 Copy M3U URL</button>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function copyPlaylistUrl() {
+    var btn = document.getElementById("copy-m3u-btn");
+    var url = window.location.origin + "/playlist.m3u";
+    function markCopied() {
+        btn.textContent = "✅ Copied!";
+        setTimeout(function () { btn.textContent = "📋 Copy M3U URL"; }, 2000);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(url).then(markCopied).catch(function () {
+            window.prompt("Copy M3U URL:", url);
+        });
+    } else {
+        var tmp = document.createElement("textarea");
+        tmp.value = url;
+        tmp.style.position = "fixed";
+        tmp.style.opacity = "0";
+        document.body.appendChild(tmp);
+        tmp.select();
+        try {
+            document.execCommand("copy");
+            markCopied();
+        } catch (e) {
+            window.prompt("Copy M3U URL:", url);
+        }
+        document.body.removeChild(tmp);
+    }
+}
+</script>
+{% endblock %}
