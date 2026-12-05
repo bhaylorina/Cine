@@ -836,12 +836,12 @@ def get_playlist():
         lines.append(
             f'#EXTINF:-1 tvg-logo="{logo}" group-title="CineVood Latest",{title}'
         )
-        lines.append(f"{base}/play?url={safe_b64encode(full_url)}")
+        lines.append(f"{base}/play?url={safe_b64encode(full_url)}&player=1")
 
     saved = get_valid_saved()
     for t, d in saved.items():
         lines.append(f'#EXTINF:-1 group-title="⭐ CineVood Saved",{t}')
-        lines.append(f"{base}/play?url={safe_b64encode(d['url'])}")
+        lines.append(f"{base}/play?url={safe_b64encode(d['url'])}&player=1")
 
     return Response("\n".join(lines) + "\n", mimetype="audio/x-mpegurl")
 
@@ -853,20 +853,23 @@ def play_movie():
     movie_url = safe_b64decode(encoded_url)
     if not movie_url:
         return "Invalid URL", 400
+    # M3U entries carry player=1; browser Download/Play links don't.
+    player_mode = request.args.get("player") == "1"
+    redirect_link = _redirect_player if player_mode else _redirect_final
     try:
         # Saved manual links are direct HubCloud URLs
         hub_id = hubcloud_id(movie_url)
         if hub_id:
             final_link, _server = resolve_hubcloud_final(hub_id)
             if final_link:
-                return _redirect_player(final_link)
+                return redirect_link(final_link)
             logger.warning("[Play] No playable HubCloud link")
             return "No playable link found.", 404
 
         if OXXFILE_URL_RE.search(movie_url):
             final_link = _resolve_oxxfile_link(movie_url)
             if final_link:
-                return _redirect_player(final_link)
+                return redirect_link(final_link)
             logger.warning("[Play] OxxFile has no playable link")
             return "No playable link found.", 404
 
@@ -874,7 +877,7 @@ def play_movie():
         if "error" in result:
             logger.warning(f"[Play] {result['error']}")
             return "No playable link found.", 404
-        return _redirect_player(result["final_link"])
+        return redirect_link(result["final_link"])
     except Exception as e:
         logger.error(f"Play Error: {e}")
         return "Error during extraction", 500
