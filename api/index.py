@@ -51,7 +51,7 @@ ZENROWS_TIMEOUT = 55
 
 session = requests.Session()
 session.headers.update(HEADERS)
-
+_PAGE_CACHE = {}
 
 def parse_html(html_text):
     try:
@@ -99,18 +99,22 @@ def head_ok(url):
 def zenrows_fetch(url):
     if not ZENROWS_API_KEY:
         return None, {}, "ZENROWS_API_KEY env set nahi hai (Vercel -> Settings -> Environment Variables)."
+    now = time.time()
+    hit = _PAGE_CACHE.get(url)
+    if hit and now - hit[0] < 600:
+        return hit[1], hit[2], None
     base = {"apikey": ZENROWS_API_KEY, "url": url, "proxy_country": "in"}
     if ZENROWS_MODE == "protected":
-        attempts = [{**base, "js_render": "true", "premium_proxy": "true", "wait": "5000"}]
+        attempts = [({**base, "js_render": "true", "premium_proxy": "true"}, 35)]
     else:
         attempts = [
-            {**base, "mode": "auto"},
-            {**base, "js_render": "true", "premium_proxy": "true", "wait": "5000"},
+            ({**base, "premium_proxy": "true"}, 20),
+            ({**base, "js_render": "true", "premium_proxy": "true"}, 35),
         ]
     last_err = "ZenRows failed"
-    for params in attempts:
+    for params, tmo in attempts:
         try:
-            r = requests.get(ZENROWS_API, params=params, timeout=ZENROWS_TIMEOUT)
+            r = requests.get(ZENROWS_API, params=params, timeout=tmo)
         except Exception as e:
             last_err = f"ZenRows request error: {e}"
             continue
@@ -121,8 +125,12 @@ def zenrows_fetch(url):
             last_err = f"ZenRows HTTP {r.status_code}: {r.text[:180]}"
             continue
         if is_challenge(r.text):
-            last_err = "ZenRows ne challenge page return kiya (retry hua)"
+            last_err = "ZenRows ne challenge page return kiya"
             continue
+        if "hubcloud" not in r.text.lower():
+            last_err = "ZenRows page me download links nahi (stripped variant)"
+            continue
+        _PAGE_CACHE[url] = (now, r.text, info)
         return r.text, info, None
     return None, {}, last_err
 
