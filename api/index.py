@@ -235,26 +235,24 @@ def parse_download_entries(soup):
             size_gb = v / 1024 if sm.group(2).upper() == "MB" else v
         sizepart = " [" + sm.group(0).replace(" ", "") + "]" if sm else ""
         qlabel = str(q) + "p"
-        sib = h6.find_next_sibling()
-        while sib is not None and sib.name != "h6":
-            anchors = ([sib] if sib.name == "a" and sib.get("href") else []) + sib.find_all("a", href=True)
-            for a in anchors:
-                href = (a.get("href") or "").strip()
-                if not href:
-                    continue
-                hm = re.search(r"hubcloud\.[a-z]+/drive/([A-Za-z0-9]+)", href)
-                if hm:
-                    add("hubcloud", hm.group(1), href, q, size_gb, qlabel + sizepart + " HubCloud")
-                    continue
-                if "hubdrive" in href or "drivehub" in href:
-                    add("hubdrive", href, href, q, size_gb, qlabel + sizepart + " DriveHub")
-                    continue
-                if "filepress" in href and "/file/" in href:
-                    add("filepress", href, href, q, size_gb, qlabel + sizepart + " FilePress")
-                    continue
-                if "gdflix" in href and "/file/" in href:
-                    add("gdflix", href, href, q, size_gb, qlabel + sizepart + " GDFlix")
-            sib = sib.find_next_sibling()
+        for a in h6.find_all_next(["h6", "a"]):
+            if a.name == "h6":
+                break
+            href = (a.get("href") or "").strip()
+            if not href:
+                continue
+            hm = re.search(r"hubcloud\.[a-z]+/drive/([A-Za-z0-9]+)", href)
+            if hm:
+                add("hubcloud", hm.group(1), href, q, size_gb, qlabel + sizepart + " HubCloud")
+                continue
+            if "hubdrive" in href or "drivehub" in href:
+                add("hubdrive", href, href, q, size_gb, qlabel + sizepart + " DriveHub")
+                continue
+            if "filepress" in href and "/file/" in href:
+                add("filepress", href, href, q, size_gb, qlabel + sizepart + " FilePress")
+                continue
+            if "gdflix" in href and "/file/" in href:
+                add("gdflix", href, href, q, size_gb, qlabel + sizepart + " GDFlix")
     if not entries:
         for hid in dict.fromkeys(re.findall(r"hubcloud\.[a-z]+/drive/([A-Za-z0-9]+)", str(soup))):
             add("hubcloud", hid, "", 1080, 0.0, "HubCloud")
