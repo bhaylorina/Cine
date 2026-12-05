@@ -211,7 +211,7 @@ def resolve_hubcloud_final(hub_id):
     except: pass
     return None, None
 
-# ================= 🚀 OPTIMIZED DOWNLOAD FUNCTION =================
+# ================= 🚀 OPTIMIZED DOWNLOAD FUNCTION (With 6GB Limit) =================
 def get_final_download_link(movie_url):
     # 1. Check Final Link Cache First
     if movie_url in _FINAL_LINK_CACHE:
@@ -228,11 +228,23 @@ def get_final_download_link(movie_url):
     entries = parse_download_entries(parse_html(html))
     if not entries: return {"error": "Movie page me koi download entry nahi mili."}
     
-    # 3. Sort Best Entries (1080p first, then 720p)
-    entries = sorted(entries, key=lambda e: (0 if e["quality"]==1080 else 1, 0 if e["host"]=="hubcloud" else 1))
+    # ==========================================
+    # 🚀 NEW: MAX SIZE FILTER (Max 6 GB)
+    # ==========================================
+    MAX_SIZE_GB = 6.0
     
-    # 4. Fallback System: Try top 2 links if first fails
-    for best in entries[:2]:
+    # सिर्फ वही लिंक रखो जो 6GB या उससे छोटे हों
+    valid_entries = [e for e in entries if e["size_gb"] <= MAX_SIZE_GB]
+    
+    if not valid_entries:
+        # अगर सारे लिंक 6GB से बड़े हैं, तो सबसे छोटी साइज वाला लिंक चुन लो (ताकि एरर न आए)
+        valid_entries = sorted(entries, key=lambda e: e["size_gb"])
+    else:
+        # 6GB से कम वाले लिंक्स को क्वालिटी (1080p > 720p) के हिसाब से सॉर्ट करो
+        valid_entries = sorted(valid_entries, key=lambda e: (0 if e["quality"]==1080 else 1 if e["quality"]==720 else 2, 0 if e["host"]=="hubcloud" else 1))
+    
+    # 3. Try top 2 links (Fallback System)
+    for best in valid_entries[:2]:
         if best["host"] == "hubcloud":
             final, server = resolve_hubcloud_final(best["id"])
             if final:
