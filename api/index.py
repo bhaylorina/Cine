@@ -97,18 +97,15 @@ def head_ok(url):
 
 # ================= ZENROWS (sirf movie page ke liye) =================
 def zenrows_fetch(url):
-    """Movie page ka real HTML ZenRows se. mode=auto sabse sasta viable
-    setup try karta hai; sirf successful config bill hota hai. Agar auto
-    se challenge page aaye to ek baar forced protected retry."""
     if not ZENROWS_API_KEY:
         return None, {}, "ZENROWS_API_KEY env set nahi hai (Vercel -> Settings -> Environment Variables)."
-    base = {"apikey": ZENROWS_API_KEY, "url": url}
+    base = {"apikey": ZENROWS_API_KEY, "url": url, "proxy_country": "in"}
     if ZENROWS_MODE == "protected":
-        attempts = [{**base, "js_render": "true", "premium_proxy": "true"}]
+        attempts = [{**base, "js_render": "true", "premium_proxy": "true", "wait": "5000"}]
     else:
         attempts = [
             {**base, "mode": "auto"},
-            {**base, "js_render": "true", "premium_proxy": "true"},
+            {**base, "js_render": "true", "premium_proxy": "true", "wait": "5000"},
         ]
     last_err = "ZenRows failed"
     for params in attempts:
@@ -128,7 +125,6 @@ def zenrows_fetch(url):
             continue
         return r.text, info, None
     return None, {}, last_err
-
 
 # ================= SEARCH (Vercel se direct, free) =================
 def get_home_movies():
@@ -586,7 +582,17 @@ app.add_url_rule("/api/index/", "home", home)
 app.add_url_rule("/api/index/search", "search", search)
 app.add_url_rule("/api/index/play", "play", play)
 app.add_url_rule("/api/index/test", "test", test)
+@app.route("/raw")
+def raw():
+    ms = get_home_movies()
+    if not ms:
+        return "home listing empty", 500
+    html, info, err = zenrows_fetch(ms[0]["url"])
+    if err:
+        return "ERR: " + err, 500
+    return app.response_class(html, mimetype="text/plain")
 
+app.add_url_rule("/api/index/raw", "raw", raw)
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port, threaded=True)
