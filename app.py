@@ -149,7 +149,7 @@ PIXELDRAIN_ID_RE = re.compile(
 REGEX_R2 = re.compile(r'https?://[^\s"\'<>]+\.r2\.cloudflarestorage\.com/[^\s"\'<>]+')
 
 _PAGE_CACHE = {}
-_FINAL_LINK_CACHE = {}
+#_FINAL_LINK_CACHE = {}
 CACHE_TTL = 3600  # 1 hour in-memory cache
 
 m3u_cache = {"items": None, "expiry": 0}
